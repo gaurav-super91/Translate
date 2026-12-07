@@ -118,6 +118,7 @@ export async function transcribeAudioFile(
         Authorization: `Bearer ${groqKey}`,
         "Content-Type": "multipart/form-data",
       },
+      transformRequest: (body) => body,
       data: formData,
       timeout: 20000,
     });
@@ -135,6 +136,7 @@ export async function transcribeAudioFile(
       "api-subscription-key": sarvamKey ?? "",
       "Content-Type": "multipart/form-data",
     },
+    transformRequest: (body) => body,
     data: formData,
     timeout: 20000,
   });
