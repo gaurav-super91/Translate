@@ -1,7 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import type { Language } from "../data/languages";
-import { Button } from "./ui/Button";
 import { GlassCard } from "./ui/GlassCard";
 
 type VoiceOutputCardProps = {
@@ -43,23 +42,37 @@ export function VoiceOutputCard({
           </View>
 
           {!isLoading && !errorMessage && translatedText ? (
-            <Pressable
-              onPress={onCopy}
-              className="flex-row items-center rounded-full bg-surface2 border border-line px-3 py-1.5"
-            >
-              <Ionicons
-                name={copied ? "checkmark" : "copy-outline"}
-                size={14}
-                color={copied ? "#D7EB26" : "#FFFFFF"}
-              />
-              <Text
-                className={`ml-1.5 text-[11px] font-semibold ${
-                  copied ? "text-accent" : "text-white/80"
-                }`}
+            <View className="flex-row items-center gap-2">
+              <Pressable
+                onPress={onSpeak}
+                accessibilityLabel={isSpeaking ? "Stop voice" : "Listen"}
+                className="h-8 w-8 items-center justify-center rounded-full bg-surface2 border border-line"
               >
-                {copied ? "Copied" : "Copy"}
-              </Text>
-            </Pressable>
+                <Ionicons
+                  name={isSpeaking ? "stop" : "volume-high-outline"}
+                  size={15}
+                  color={isSpeaking ? "#D7EB26" : "#FFFFFF"}
+                />
+              </Pressable>
+
+              <Pressable
+                onPress={onCopy}
+                className="flex-row items-center rounded-full bg-surface2 border border-line px-3 py-1.5"
+              >
+                <Ionicons
+                  name={copied ? "checkmark" : "copy-outline"}
+                  size={14}
+                  color={copied ? "#D7EB26" : "#FFFFFF"}
+                />
+                <Text
+                  className={`ml-1.5 text-[11px] font-semibold ${
+                    copied ? "text-accent" : "text-white/80"
+                  }`}
+                >
+                  {copied ? "Copied" : "Copy"}
+                </Text>
+              </Pressable>
+            </View>
           ) : null}
         </View>
 
@@ -88,22 +101,6 @@ export function VoiceOutputCard({
           </Text>
         )}
       </GlassCard>
-
-      {!isLoading && !errorMessage && translatedText ? (
-        <Button
-          variant="glass"
-          label={isSpeaking ? "Stop Voice" : "Generate Voice"}
-          onPress={onSpeak}
-          className="mt-3"
-          rightIcon={
-            <Ionicons
-              name={isSpeaking ? "stop-circle" : "pulse"}
-              size={18}
-              color={isSpeaking ? "#D7EB26" : "#FFFFFF"}
-            />
-          }
-        />
-      ) : null}
     </View>
   );
 }

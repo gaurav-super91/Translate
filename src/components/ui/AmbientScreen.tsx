@@ -36,24 +36,37 @@ export function AmbientScreen({
               ry={preset.ry}
               gradientUnits="userSpaceOnUse"
             >
-              <Stop offset="0%" stopColor={preset.primary} stopOpacity="0.62" />
-              <Stop offset="45%" stopColor={preset.secondary} stopOpacity="0.28" />
+              <Stop offset="0%" stopColor={preset.primary} stopOpacity="0.68" />
+              <Stop offset="48%" stopColor={preset.secondary} stopOpacity="0.32" />
               <Stop offset="100%" stopColor={THEME.colors.ink} stopOpacity="0" />
             </RadialGradient>
             <RadialGradient
               id="auraSecondary"
-              cx={aura === "lime" ? "18%" : "82%"}
+              cx={aura === "lime" || aura === "subtle" ? "20%" : "82%"}
               cy="18%"
-              rx="64%"
-              ry="38%"
+              rx="70%"
+              ry="44%"
               gradientUnits="userSpaceOnUse"
             >
-              <Stop offset="0%" stopColor={preset.secondary} stopOpacity="0.34" />
+              <Stop offset="0%" stopColor={preset.secondary} stopOpacity="0.36" />
               <Stop offset="65%" stopColor={THEME.colors.ink} stopOpacity="0" />
             </RadialGradient>
+            <RadialGradient
+              id="auraBottomLeft"
+              cx="16%"
+              cy="92%"
+              rx={preset.rx}
+              ry={preset.ry}
+              gradientUnits="userSpaceOnUse"
+            >
+              <Stop offset="0%" stopColor={preset.primary} stopOpacity="0.68" />
+              <Stop offset="48%" stopColor={preset.secondary} stopOpacity="0.32" />
+              <Stop offset="100%" stopColor={THEME.colors.ink} stopOpacity="0" />
+            </RadialGradient>
           </Defs>
-          <Ellipse cx="50%" cy="18%" rx="95%" ry="46%" fill="url(#auraPrimary)" />
-          <Ellipse cx="50%" cy="22%" rx="90%" ry="40%" fill="url(#auraSecondary)" />
+          <Ellipse cx="58%" cy="22%" rx="100%" ry="56%" fill="url(#auraPrimary)" />
+          <Ellipse cx="50%" cy="24%" rx="95%" ry="46%" fill="url(#auraSecondary)" />
+          <Ellipse cx="42%" cy="78%" rx="100%" ry="56%" fill="url(#auraBottomLeft)" />
         </Svg>
       </View>
       {safeArea ? (

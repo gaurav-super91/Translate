@@ -81,3 +81,63 @@ export async function fetchTranslation({
     matchScore: data?.responseData?.match,
   };
 }
+
+/**
+ * Transcribes a recorded audio file URI using Groq Whisper (free tier) or
+ * Sarvam AI when EXPO_PUBLIC_GROQ_API_KEY or EXPO_PUBLIC_SARVAM_API_KEY is set.
+ */
+export async function transcribeAudioFile(
+  fileUri: string,
+  languageCode: string
+): Promise<string> {
+  const groqKey = process.env.EXPO_PUBLIC_GROQ_API_KEY;
+  const sarvamKey = process.env.EXPO_PUBLIC_SARVAM_API_KEY;
+
+  if (!groqKey && !sarvamKey) {
+    throw new Error("NO_STT_KEY");
+  }
+
+  const formData = new FormData();
+  const filePart = {
+    uri: fileUri,
+    name: "recording.m4a",
+    type: "audio/m4a",
+  } as unknown as Blob;
+
+  if (groqKey) {
+    formData.append("file", filePart);
+    formData.append("model", "whisper-large-v3-turbo");
+    if (languageCode) {
+      formData.append("language", languageCode);
+    }
+
+    const { data } = await axios<{ text?: string }>({
+      method: "POST",
+      url: "https://api.groq.com/openai/v1/audio/transcriptions",
+      headers: {
+        Authorization: `Bearer ${groqKey}`,
+        "Content-Type": "multipart/form-data",
+      },
+      data: formData,
+      timeout: 20000,
+    });
+
+    return data?.text?.trim() ?? "";
+  }
+
+  formData.append("file", filePart);
+  formData.append("model", "saaras:v2");
+
+  const { data } = await axios<{ transcript?: string }>({
+    method: "POST",
+    url: "https://api.sarvam.ai/speech-to-text",
+    headers: {
+      "api-subscription-key": sarvamKey ?? "",
+      "Content-Type": "multipart/form-data",
+    },
+    data: formData,
+    timeout: 20000,
+  });
+
+  return data?.transcript?.trim() ?? "";
+}

@@ -3,12 +3,12 @@ import { Redirect, router } from "expo-router";
 import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 import { LanguageBar } from "../components/LanguageBar";
 import { LanguagePicker } from "../components/LanguagePicker";
-import { QuickPhraseBar } from "../components/QuickPhraseBar";
 import { SourceInputCard } from "../components/SourceInputCard";
 import { TranslatorHeader } from "../components/TranslatorHeader";
 import { VoiceOutputCard } from "../components/VoiceOutputCard";
 import { AmbientScreen } from "../components/ui/AmbientScreen";
 import { Button } from "../components/ui/Button";
+import { GlowingMicBubble } from "../components/ui/GlowingMicBubble";
 import { VoiceWaveCard } from "../components/ui/VoiceWaveCard";
 import { useAppPreferences } from "../context/AppPreferencesContext";
 import { useTranslator } from "../hooks/useTranslator";
@@ -22,6 +22,8 @@ export default function HomeScreen() {
     state,
     source,
     target,
+    isListening,
+    recordingSeconds,
     canTranslate,
     hasSubmitted,
     translatedText,
@@ -30,7 +32,7 @@ export default function HomeScreen() {
     updateState,
     swapLanguages,
     translate,
-    selectQuickPhrase,
+    toggleListening,
     clearInput,
     toggleSpeak,
     copyOutput,
@@ -78,9 +80,16 @@ export default function HomeScreen() {
             onSwap={swapLanguages}
           />
 
-          <QuickPhraseBar
-            currentInput={state.inputText}
-            onSelect={selectQuickPhrase}
+          {/* Glowing Interactive Voice Bubble */}
+          <GlowingMicBubble
+            isListening={isListening}
+            isTranscribing={state.isTranscribing}
+            recordingSeconds={recordingSeconds}
+            languageName={source.name}
+            liveTranscript={state.liveTranscript}
+            notice={state.micNotice}
+            onPress={toggleListening}
+            className="mt-1"
           />
 
           <SourceInputCard

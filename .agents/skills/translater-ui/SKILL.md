@@ -27,6 +27,7 @@ Import components directly by path (avoid barrel files):
 - `Button` (`src/components/ui/Button.tsx`): Animated pill CTA (`primary` Volt lime, `secondary` dark charcoal, `glass` translucent action bar, `icon` circular button) with built-in press spring and haptics.
 - `PaginationDots` (`src/components/ui/PaginationDots.tsx`): Step dots with elongated Volt active indicator.
 - `VoiceWaveCard` (`src/components/ui/VoiceWaveCard.tsx`): Signature dark card with animated `#D7EB26` lime wave crest and centered glassmorphic halo Play/Pause/Mic button.
+- `GlowingMicBubble` (`src/components/ui/GlowingMicBubble.tsx`): Animated pulsing Volt `#D7EB26` circular voice bubble with expanding sonar rings for tap-to-listen speech input.
 - `PersonaGridCard` (`src/components/ui/PersonaGridCard.tsx`): Frosted 2x2 grid tile with pastel circular badge (`56px`), title, and category subtitle.
 - `HighlightedTranscript` (`src/components/ui/HighlightedTranscript.tsx`): Floating timer/status pill paired with muted-prefix + bright-active live phrase typography.
 
