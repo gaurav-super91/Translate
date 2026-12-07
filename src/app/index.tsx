@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect, router } from "expo-router";
-import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { LanguageBar } from "../components/LanguageBar";
 import { LanguagePicker } from "../components/LanguagePicker";
 import { SourceInputCard } from "../components/SourceInputCard";
@@ -58,19 +58,28 @@ export default function HomeScreen() {
           }}
         />
 
-        <ScrollView
-          className="flex-1"
-          contentContainerClassName="px-5 pt-1 pb-12"
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+        <View className="px-5 pt-1 pb-2">
           <LanguageBar
             source={source}
             target={target}
-            onPressSource={() => updateState({ pickerTarget: "source" })}
-            onPressTarget={() => updateState({ pickerTarget: "target" })}
+            onPressSource={() => {
+              Keyboard.dismiss();
+              updateState({ pickerTarget: "source" });
+            }}
+            onPressTarget={() => {
+              Keyboard.dismiss();
+              updateState({ pickerTarget: "target" });
+            }}
             onSwap={swapLanguages}
           />
+        </View>
+
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="px-5 pt-1 pb-12"
+          keyboardShouldPersistTaps="always"
+          showsVerticalScrollIndicator={false}
+        >
 
           {/* Glowing Interactive Voice Bubble */}
           <GlowingMicBubble
@@ -131,20 +140,27 @@ export default function HomeScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <LanguagePicker
-        visible={state.pickerTarget === "source"}
-        title="From language"
-        selectedCode={state.sourceCode}
-        onSelect={(lang) => updateState({ sourceCode: lang.code })}
-        onClose={() => updateState({ pickerTarget: null })}
-      />
-      <LanguagePicker
-        visible={state.pickerTarget === "target"}
-        title="To language"
-        selectedCode={state.targetCode}
-        onSelect={(lang) => updateState({ targetCode: lang.code })}
-        onClose={() => updateState({ pickerTarget: null })}
-      />
+      {state.pickerTarget !== null ? (
+        <LanguagePicker
+          visible
+          title={
+            state.pickerTarget === "source" ? "From language" : "To language"
+          }
+          selectedCode={
+            state.pickerTarget === "source"
+              ? state.sourceCode
+              : state.targetCode
+          }
+          onSelect={(lang) => {
+            if (state.pickerTarget === "source") {
+              updateState({ sourceCode: lang.code });
+            } else {
+              updateState({ targetCode: lang.code });
+            }
+          }}
+          onClose={() => updateState({ pickerTarget: null })}
+        />
+      ) : null}
     </AmbientScreen>
   );
 }

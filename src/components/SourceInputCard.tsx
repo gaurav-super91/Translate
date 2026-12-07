@@ -29,9 +29,11 @@ export function SourceInputCard({
               triggerHaptic("light");
               onClear();
             }}
+            hitSlop={14}
             accessibilityLabel="Clear input text"
+            className="h-8 w-8 items-center justify-center rounded-full bg-surface2/80"
           >
-            <Ionicons name="close-circle" size={18} color="#D7EB26" />
+            <Ionicons name="close" size={16} color="#D7EB26" />
           </Pressable>
         ) : null}
       </View>

@@ -1,16 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
 import { useMemo, useState } from "react";
 import {
   FlatList,
   Modal,
-  Platform,
   Pressable,
   Text,
   TextInput,
   View,
 } from "react-native";
 import { LANGUAGES, type Language } from "../data/languages";
+import { triggerHaptic } from "../utils/haptics";
 
 type LanguagePickerProps = {
   visible: boolean;
@@ -49,7 +48,8 @@ export function LanguagePicker({
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      statusBarTranslucent
+      animationType="slide"
       onRequestClose={handleClose}
     >
       <View className="flex-1 justify-end">
@@ -73,8 +73,13 @@ export function LanguagePicker({
               </Text>
             </View>
             <Pressable
-              onPress={handleClose}
-              className="h-9 w-9 items-center justify-center rounded-full bg-surface2 border border-line"
+              onPress={() => {
+                triggerHaptic("light");
+                handleClose();
+              }}
+              hitSlop={12}
+              accessibilityLabel="Close language picker"
+              className="h-10 w-10 items-center justify-center rounded-full bg-surface2 border border-line"
             >
               <Ionicons name="close" size={18} color="#fff" />
             </Pressable>
@@ -107,9 +112,7 @@ export function LanguagePicker({
               return (
                 <Pressable
                   onPress={() => {
-                    if (Platform.OS !== "web") {
-                      Haptics.selectionAsync().catch(() => {});
-                    }
+                    triggerHaptic("selection");
                     onSelect(item);
                     handleClose();
                   }}

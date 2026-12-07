@@ -3,18 +3,32 @@ import { Platform, Vibration } from "react-native";
 
 export type HapticKind = "light" | "medium" | "heavy" | "selection" | "success";
 
+const ANDROID_DURATION_MS: Record<HapticKind, number> = {
+  light: 12,
+  selection: 14,
+  medium: 20,
+  heavy: 32,
+  success: 28,
+};
+
 /**
- * Triggers crisp tactile feedback across iOS, Android, and supported web browsers.
+ * Triggers reliable tactile vibration across Android, iOS, and supported browsers.
+ * Uses direct Vibration on Android so feedback works even when system touch-haptics are off.
  */
 export function triggerHaptic(kind: HapticKind = "medium") {
   if (Platform.OS === "web") {
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-      navigator.vibrate(kind === "heavy" ? 28 : 14);
+      navigator.vibrate(ANDROID_DURATION_MS[kind]);
     }
     return;
   }
 
-  const run = async () => {
+  if (Platform.OS === "android") {
+    Vibration.vibrate(ANDROID_DURATION_MS[kind]);
+    return;
+  }
+
+  const runIos = async () => {
     try {
       if (kind === "selection") {
         await Haptics.selectionAsync();
@@ -28,9 +42,9 @@ export function triggerHaptic(kind: HapticKind = "medium") {
         await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       }
     } catch {
-      Vibration.vibrate(kind === "heavy" ? 25 : 12);
+      Vibration.vibrate(ANDROID_DURATION_MS[kind]);
     }
   };
 
-  void run();
+  void runIos();
 }

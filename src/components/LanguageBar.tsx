@@ -31,6 +31,7 @@ export function LanguageBar({
           triggerHaptic("selection");
           onPressSource();
         }}
+        hitSlop={8}
         className="flex-1 items-center rounded-2xl px-3 py-2.5"
       >
         <Text className="text-[11px] font-medium text-muted">From</Text>
@@ -64,6 +65,7 @@ export function LanguageBar({
           triggerHaptic("selection");
           onPressTarget();
         }}
+        hitSlop={8}
         className="flex-1 items-center rounded-2xl px-3 py-2.5"
       >
         <Text className="text-[11px] font-medium text-muted">To</Text>
