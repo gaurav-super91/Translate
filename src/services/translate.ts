@@ -1,4 +1,6 @@
+import { setAudioModeAsync } from "expo-audio";
 import * as Speech from "expo-speech";
+import { Platform } from "react-native";
 import type { Language } from "../data/languages";
 
 export type TranslationResult = {
@@ -194,7 +196,7 @@ export function translateLocal(
   };
 }
 
-export function speakTranslation(
+export async function speakTranslation(
   text: string,
   language: Language,
   callbacks?: {
@@ -206,19 +208,51 @@ export function speakTranslation(
   const trimmed = text.trim();
   if (!trimmed) return;
 
-  Speech.stop();
+  try {
+    await Speech.stop();
 
-  Speech.speak(trimmed, {
-    language: language.voice,
-    rate: 1.0,
-    pitch: 1.0,
-    onStart: callbacks?.onStart,
-    onDone: callbacks?.onDone,
-    onStopped: callbacks?.onDone,
-    onError: callbacks?.onError,
-  });
+    if (Platform.OS !== "web") {
+      await setAudioModeAsync({
+        allowsRecording: false,
+        playsInSilentMode: true,
+      });
+    }
+
+    let resolvedLanguage = language.voice;
+    try {
+      const voices = await Speech.getAvailableVoicesAsync();
+      if (voices.length > 0) {
+        const exact = voices.find(
+          (v) => v.language.toLowerCase() === language.voice.toLowerCase()
+        );
+        const base = voices.find((v) =>
+          v.language.toLowerCase().startsWith(language.code.toLowerCase())
+        );
+        if (exact) {
+          resolvedLanguage = exact.language;
+        } else if (base) {
+          resolvedLanguage = base.language;
+        }
+      }
+    } catch {
+      // Fall back to language.voice if voice enumeration is unsupported
+    }
+
+    callbacks?.onStart?.();
+
+    Speech.speak(trimmed, {
+      language: resolvedLanguage,
+      rate: 0.95,
+      pitch: 1.0,
+      onDone: callbacks?.onDone,
+      onStopped: callbacks?.onDone,
+      onError: callbacks?.onError,
+    });
+  } catch {
+    callbacks?.onError?.();
+  }
 }
 
 export function stopSpeaking() {
-  Speech.stop();
+  Speech.stop().catch(() => {});
 }

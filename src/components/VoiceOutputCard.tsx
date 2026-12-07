@@ -45,12 +45,17 @@ export function VoiceOutputCard({
             <View className="flex-row items-center gap-2">
               <Pressable
                 onPress={onSpeak}
+                hitSlop={8}
                 accessibilityLabel={isSpeaking ? "Stop voice" : "Listen"}
-                className="h-8 w-8 items-center justify-center rounded-full bg-surface2 border border-line"
+                className={`h-9 w-9 items-center justify-center rounded-full border ${
+                  isSpeaking
+                    ? "bg-accent/20 border-accent"
+                    : "bg-surface2 border-line"
+                }`}
               >
                 <Ionicons
                   name={isSpeaking ? "stop" : "volume-high-outline"}
-                  size={15}
+                  size={16}
                   color={isSpeaking ? "#D7EB26" : "#FFFFFF"}
                 />
               </Pressable>
