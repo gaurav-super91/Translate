@@ -7,12 +7,10 @@ export type AuthUser = {
 };
 
 type AppPreferencesState = {
-  hasCompletedOnboarding: boolean;
   user: AuthUser | null;
 };
 
 type AppPreferencesContextValue = AppPreferencesState & {
-  completeOnboarding: () => void;
   login: (user: AuthUser) => void;
   logout: () => void;
 };
@@ -23,27 +21,21 @@ const AppPreferencesContext = createContext<AppPreferencesContextValue | null>(
 
 export function AppPreferencesProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppPreferencesState>({
-    hasCompletedOnboarding: false,
     user: null,
   });
 
-  const completeOnboarding = () => {
-    setState((prev) => ({ ...prev, hasCompletedOnboarding: true }));
-  };
-
   const login = (user: AuthUser) => {
-    setState((prev) => ({ ...prev, user }));
+    setState({ user });
   };
 
   const logout = () => {
-    setState((prev) => ({ ...prev, user: null }));
+    setState({ user: null });
   };
 
   return (
     <AppPreferencesContext.Provider
       value={{
         ...state,
-        completeOnboarding,
         login,
         logout,
       }}

@@ -15,8 +15,8 @@ import { useTranslator } from "../hooks/useTranslator";
 import { stopSpeaking } from "../services/translate";
 
 export default function HomeScreen() {
-  const { hasCompletedOnboarding, user, logout } = useAppPreferences();
-  const isReady = hasCompletedOnboarding && Boolean(user);
+  const { user, logout } = useAppPreferences();
+  const isReady = Boolean(user);
 
   const {
     state,
@@ -39,10 +39,6 @@ export default function HomeScreen() {
     retryTranslation,
   } = useTranslator(isReady);
 
-  if (!hasCompletedOnboarding) {
-    return <Redirect href="/onboarding" />;
-  }
-
   if (!user) {
     return <Redirect href="/login" />;
   }
@@ -55,10 +51,6 @@ export default function HomeScreen() {
       >
         <TranslatorHeader
           user={user}
-          onOpenOnboarding={() => {
-            stopSpeaking();
-            router.push("/onboarding");
-          }}
           onLogout={() => {
             stopSpeaking();
             logout();
