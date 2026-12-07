@@ -25,6 +25,7 @@ import Animated, {
 import { AmbientScreen } from "../components/ui/AmbientScreen";
 import { Button } from "../components/ui/Button";
 import { GlassCard } from "../components/ui/GlassCard";
+import { Logo } from "../components/ui/Logo";
 import { useAppPreferences } from "../context/AppPreferencesContext";
 import { triggerHaptic } from "../utils/haptics";
 
@@ -446,14 +447,9 @@ export default function LoginScreen() {
                 style={ringStyle}
                 className="absolute h-[108px] w-[108px] rounded-full border-[1.5px] border-dashed border-accent/50"
               />
-              {/* Badge */}
-              <Animated.View
-                style={logoStyle}
-                className="h-20 w-20 rounded-4xl bg-accent/15 items-center justify-center"
-              >
-                <View className="h-14 w-14 rounded-2xl bg-accent items-center justify-center">
-                  <Ionicons name="language" size={28} color="#0D0F0E" />
-                </View>
+              {/* Badge — brand mark */}
+              <Animated.View style={logoStyle}>
+                <Logo size={80} showGlow={false} showRing={false} />
               </Animated.View>
             </View>
 

@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
 import type { AuthUser } from "../context/AppPreferencesContext";
 import { triggerHaptic } from "../utils/haptics";
+import { Logo } from "./ui/Logo";
 
 type TranslatorHeaderProps = {
   user: AuthUser | null;
@@ -14,9 +15,7 @@ export function TranslatorHeader({ user, onLogout }: TranslatorHeaderProps) {
   return (
     <View className="flex-row items-center justify-between px-5 pt-3 pb-3">
       <View className="flex-row items-center">
-        <View className="h-10 w-10 items-center justify-center rounded-2xl bg-accent">
-          <Ionicons name="language" size={20} color="#0D0F0E" />
-        </View>
+        <Logo size={40} showGlow={false} showRing={false} />
         <View className="ml-3">
           <Text className="text-[22px] font-extrabold tracking-tight text-white">
             <Text className="text-white">Trans</Text>

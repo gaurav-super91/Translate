@@ -1,3 +1,11 @@
 <svg width="652" height="606" viewBox="0 0 652 606" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M353.554 0H298.446C273.006 0 249.684 14.6347 237.962 37.9539L4.37994 502.646C-1.04325 513.435 -1.45067 526.178 3.2716 537.313L22.6123 582.918C34.6475 611.297 72.5404 614.156 88.4414 587.885L309.863 222.063C313.34 216.317 319.439 212.826 326 212.826C332.561 212.826 338.659 216.317 342.137 222.063L563.559 587.885C579.46 614.156 617.352 611.297 629.388 582.918L648.728 537.313C653.451 526.178 653.043 513.435 647.62 502.646L414.038 37.9539C402.316 14.6347 378.994 0 353.554 0Z" fill="white"/>
+<g transform="translate(38 15) scale(6)">
+  <circle cx="48" cy="48" r="33" stroke="white" stroke-opacity="0.5" stroke-width="1.6" fill="none"/>
+  <circle cx="48" cy="48" r="20" stroke="white" stroke-width="2" fill="none"/>
+  <ellipse cx="48" cy="48" rx="9" ry="20" stroke="white" stroke-opacity="0.7" stroke-width="1.4" fill="none"/>
+  <ellipse cx="48" cy="48" rx="20" ry="7.5" stroke="white" stroke-opacity="0.7" stroke-width="1.4" fill="none"/>
+  <line x1="48" y1="28" x2="48" y2="68" stroke="white" stroke-opacity="0.35" stroke-width="1.2"/>
+  <circle cx="37" cy="38" r="2" fill="white"/>
+  <circle cx="59" cy="57" r="2.4" fill="white"/>
+</g>
 </svg>

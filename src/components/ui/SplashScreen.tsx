@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import Animated, {
@@ -20,6 +19,7 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import { THEME } from "../../constants/theme";
+import { Logo } from "./Logo";
 
 type SplashScreenProps = {
   /** Called once the splash has faded out and may be unmounted. */
@@ -303,12 +303,9 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
             </Svg>
           </Animated.View>
 
-          {/* Badge */}
-          <Animated.View
-            style={badgeStyle}
-            className="h-20 w-20 rounded-full bg-surface2 border-[1.5px] border-accent/50 items-center justify-center"
-          >
-            <Ionicons name="language" size={38} color="#D7EB26" />
+          {/* Badge — brand mark */}
+          <Animated.View style={badgeStyle}>
+            <Logo size={80} showGlow={false} showRing={false} />
           </Animated.View>
         </View>
       </View>

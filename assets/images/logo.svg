@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 96 96">
+  <defs>
+    <radialGradient id="logoGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#D7EB26" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#4B6919" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0D0F0E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="badgeGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2C2E2D"/>
+      <stop offset="100%" stop-color="#171918"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft glow behind the badge -->
+  <circle cx="48" cy="48" r="42" fill="url(#logoGlow)"/>
+
+  <!-- Orbiting dashed ring -->
+  <circle cx="48" cy="48" r="41" stroke="#D7EB26" stroke-opacity="0.28" stroke-width="1.1" fill="none" stroke-dasharray="3.5 6.5"/>
+  <circle cx="85.5" cy="64.7" r="2.6" fill="#D7EB26" fill-opacity="0.95"/>
+  <circle cx="26.3" cy="82.8" r="1.8" fill="#D7EB26" fill-opacity="0.6"/>
+  <circle cx="14.0" cy="25.1" r="2.2" fill="#D7EB26" fill-opacity="0.85"/>
+  <circle cx="73.2" cy="15.7" r="1.6" fill="#D7EB26" fill-opacity="0.55"/>
+
+  <!-- Badge -->
+  <circle cx="48" cy="48" r="33" fill="url(#badgeGrad)" stroke="#D7EB26" stroke-opacity="0.5" stroke-width="1.6"/>
+
+  <!-- Tilted globe mark -->
+  <g transform="rotate(18 48 48)">
+    <circle cx="48" cy="48" r="20" stroke="#D7EB26" stroke-width="2" fill="none"/>
+    <ellipse cx="48" cy="48" rx="9" ry="20" stroke="#D7EB26" stroke-opacity="0.7" stroke-width="1.4" fill="none"/>
+    <ellipse cx="48" cy="48" rx="20" ry="7.5" stroke="#D7EB26" stroke-opacity="0.7" stroke-width="1.4" fill="none"/>
+    <line x1="48" y1="28" x2="48" y2="68" stroke="#D7EB26" stroke-opacity="0.35" stroke-width="1.2"/>
+    <circle cx="37" cy="38" r="2" fill="#D7EB26"/>
+    <circle cx="59" cy="57" r="2.4" fill="#D7EB26"/>
+  </g>
+
+  <!-- Specular highlight -->
+  <circle cx="37" cy="31" r="8.5" fill="#D7EB26" fill-opacity="0.08"/>
+</svg>
