@@ -1,13 +1,20 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 
+export type AuthUser = {
+  name: string;
+  email: string;
+  isGuest?: boolean;
+};
+
 type AppPreferencesState = {
   hasCompletedOnboarding: boolean;
-  selectedPersonaId: string;
+  user: AuthUser | null;
 };
 
 type AppPreferencesContextValue = AppPreferencesState & {
   completeOnboarding: () => void;
-  setPersonaId: (id: string) => void;
+  login: (user: AuthUser) => void;
+  logout: () => void;
 };
 
 const AppPreferencesContext = createContext<AppPreferencesContextValue | null>(
@@ -17,15 +24,19 @@ const AppPreferencesContext = createContext<AppPreferencesContextValue | null>(
 export function AppPreferencesProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppPreferencesState>({
     hasCompletedOnboarding: false,
-    selectedPersonaId: "natural",
+    user: null,
   });
 
   const completeOnboarding = () => {
     setState((prev) => ({ ...prev, hasCompletedOnboarding: true }));
   };
 
-  const setPersonaId = (id: string) => {
-    setState((prev) => ({ ...prev, selectedPersonaId: id }));
+  const login = (user: AuthUser) => {
+    setState((prev) => ({ ...prev, user }));
+  };
+
+  const logout = () => {
+    setState((prev) => ({ ...prev, user: null }));
   };
 
   return (
@@ -33,7 +44,8 @@ export function AppPreferencesProvider({ children }: { children: ReactNode }) {
       value={{
         ...state,
         completeOnboarding,
-        setPersonaId,
+        login,
+        logout,
       }}
     >
       {children}

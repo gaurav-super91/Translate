@@ -1,6 +1,5 @@
 import * as Speech from "expo-speech";
 import type { Language } from "../data/languages";
-import type { VoicePersona } from "../data/personas";
 
 export type TranslationResult = {
   translatedText: string;
@@ -198,7 +197,6 @@ export function translateLocal(
 export function speakTranslation(
   text: string,
   language: Language,
-  persona: VoicePersona,
   callbacks?: {
     onStart?: () => void;
     onDone?: () => void;
@@ -209,15 +207,11 @@ export function speakTranslation(
   if (!trimmed) return;
 
   Speech.stop();
-  const voiceLocale =
-    language.code === "en" && persona.voiceOverride
-      ? persona.voiceOverride
-      : language.voice;
 
   Speech.speak(trimmed, {
-    language: voiceLocale,
-    rate: persona.rate,
-    pitch: persona.pitch,
+    language: language.voice,
+    rate: 1.0,
+    pitch: 1.0,
     onStart: callbacks?.onStart,
     onDone: callbacks?.onDone,
     onStopped: callbacks?.onDone,

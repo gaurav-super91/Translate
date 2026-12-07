@@ -7,12 +7,10 @@ import { Button } from "../components/ui/Button";
 import { GlassCard } from "../components/ui/GlassCard";
 import { HighlightedTranscript } from "../components/ui/HighlightedTranscript";
 import { PaginationDots } from "../components/ui/PaginationDots";
-import { PersonaGridCard } from "../components/ui/PersonaGridCard";
 import { VoiceWaveCard } from "../components/ui/VoiceWaveCard";
 import type { AuraVariant } from "../constants/theme";
-import { getLanguage } from "../data/languages";
-import { VOICE_PERSONAS, getVoicePersona } from "../data/personas";
 import { useAppPreferences } from "../context/AppPreferencesContext";
+import { getLanguage } from "../data/languages";
 import { speakTranslation, stopSpeaking } from "../services/translate";
 
 type OnboardingState = {
@@ -33,25 +31,18 @@ const SLIDES: {
       "Transform your speech across languages with live wave recognition and effortless voice translation.",
   },
   {
-    aura: "emerald",
-    title: "AI Voice Styles",
-    description:
-      "Instantly adapt your translated voice to sound natural, local, refined, or crystal clear.",
-  },
-  {
     aura: "teal",
     title: "Text-to-Speech",
     description:
-      "Convert translated text into natural-sounding speech with our neural voice technology.",
+      "Convert translated text into natural-sounding speech with instant voice playback.",
   },
 ];
 
 const SAMPLE_PASSAGE =
-  "Consistency is key when communicating across cultures. Speak naturally and let your voice carry the exact tone, clarity, and warmth you intend — whether ordering coffee in Tokyo, leading a meeting in Madrid, or connecting with friends everywhere.";
+  "Consistency is key when communicating across cultures. Speak naturally and let your message carry the exact clarity and warmth you intend — whether ordering coffee in Tokyo, leading a meeting in Madrid, or connecting with friends everywhere.";
 
 export default function OnboardingScreen() {
-  const { selectedPersonaId, setPersonaId, completeOnboarding } =
-    useAppPreferences();
+  const { completeOnboarding, user } = useAppPreferences();
 
   const [state, setState] = useState<OnboardingState>({
     slideIndex: 0,
@@ -67,13 +58,12 @@ export default function OnboardingScreen() {
 
   const currentSlide = SLIDES[state.slideIndex];
   const isLastSlide = state.slideIndex === SLIDES.length - 1;
-  const activePersona = getVoicePersona(selectedPersonaId);
   const english = getLanguage("en");
 
   const finishOnboarding = () => {
     stopSpeaking();
     completeOnboarding();
-    router.replace("/");
+    router.replace(user ? "/" : "/login");
   };
 
   const handleNext = () => {
@@ -96,17 +86,11 @@ export default function OnboardingScreen() {
       return;
     }
 
-    speakTranslation(SAMPLE_PASSAGE, english, activePersona, {
+    speakTranslation(SAMPLE_PASSAGE, english, {
       onStart: () => setState((prev) => ({ ...prev, ttsPlaying: true })),
       onDone: () => setState((prev) => ({ ...prev, ttsPlaying: false })),
       onError: () => setState((prev) => ({ ...prev, ttsPlaying: false })),
     });
-  };
-
-  const handleSelectPersona = (personaId: string) => {
-    setPersonaId(personaId);
-    const chosen = getVoicePersona(personaId);
-    speakTranslation(`Voice style set to ${chosen.title}.`, english, chosen);
   };
 
   return (
@@ -139,23 +123,6 @@ export default function OnboardingScreen() {
           ) : null}
 
           {state.slideIndex === 1 ? (
-            <View className="flex-row flex-wrap -mx-1.5">
-              {VOICE_PERSONAS.map((persona) => (
-                <View key={persona.id} className="w-1/2 px-1.5 mb-3">
-                  <PersonaGridCard
-                    title={persona.title}
-                    subtitle={persona.subtitle}
-                    emoji={persona.emoji}
-                    badgeBg={persona.badgeBg}
-                    selected={persona.id === selectedPersonaId}
-                    onPress={() => handleSelectPersona(persona.id)}
-                  />
-                </View>
-              ))}
-            </View>
-          ) : null}
-
-          {state.slideIndex === 2 ? (
             <View>
               <GlassCard variant="elevated" className="p-5">
                 <Text className="text-[13.5px] leading-6 text-white/85">

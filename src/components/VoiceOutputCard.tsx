@@ -1,13 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import type { Language } from "../data/languages";
-import type { VoicePersona } from "../data/personas";
 import { Button } from "./ui/Button";
 import { GlassCard } from "./ui/GlassCard";
 
 type VoiceOutputCardProps = {
   target: Language;
-  persona: VoicePersona;
   translatedText: string;
   isLoading?: boolean;
   errorMessage?: string | null;
@@ -24,7 +22,6 @@ type VoiceOutputCardProps = {
  */
 export function VoiceOutputCard({
   target,
-  persona,
   translatedText,
   isLoading = false,
   errorMessage = null,
@@ -43,11 +40,6 @@ export function VoiceOutputCard({
             <Text className="text-[13px] font-semibold text-white/80">
               {target.name}
             </Text>
-            <View className="ml-2 rounded-full bg-white/[0.08] px-2.5 py-0.5">
-              <Text className="text-[11px] text-white/60">
-                {persona.emoji} {persona.title}
-              </Text>
-            </View>
           </View>
 
           {!isLoading && !errorMessage && translatedText ? (
