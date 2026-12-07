@@ -214,6 +214,12 @@ export default function LoginScreen() {
   const nameGlow = useSharedValue(0);
   const emailGlow = useSharedValue(0);
   const passGlow = useSharedValue(0);
+  // Mode-switch card content transition
+  const switchOpacity = useSharedValue(1);
+  const switchY = useSharedValue(0);
+  const switchScale = useSharedValue(1);
+  const switchPill = useSharedValue(0);
+  const pillSlip = useSharedValue(0);
 
   const glowFor = (field: "name" | "email" | "password") =>
     field === "name" ? nameGlow : field === "email" ? emailGlow : passGlow;
@@ -337,6 +343,23 @@ export default function LoginScreen() {
     };
   }, [keyboardRaise]);
 
+  // Replay a quick fade + drop when the auth mode switches
+  useEffect(() => {
+    switchOpacity.value = 0;
+    switchY.value = 12;
+    switchScale.value = 0.97;
+    switchOpacity.value = withTiming(1, {
+      duration: 300,
+      easing: Easing.out(Easing.cubic),
+    });
+    switchY.value = withTiming(0, {
+      duration: 320,
+      easing: Easing.out(Easing.cubic),
+    });
+    switchScale.value = withSpring(1, { damping: 16, stiffness: 170 });
+    switchPill.value = state.mode === "signin" ? 0 : 1;
+  }, [state.mode]);
+
   const logoStyle = useAnimatedStyle(() => ({
     opacity: logoOpacity.value,
     transform: [{ scale: logoScale.value }, { translateY: badgeBob.value }],
@@ -364,6 +387,24 @@ export default function LoginScreen() {
   const actionsStyle = useAnimatedStyle(() => ({
     opacity: actionsOpacity.value,
     transform: [{ translateY: actionsY.value }],
+  }));
+
+  // Mode-switch content transition
+  const fieldsSwitchStyle = useAnimatedStyle(() => ({
+    opacity: switchOpacity.value,
+    transform: [{ translateY: switchY.value }, { scale: switchScale.value }],
+  }));
+
+  // Sliding pill behind the active mode tab
+  const pillStyle = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateX: withSpring(switchPill.value * pillSlip.value, {
+          damping: 18,
+          stiffness: 220,
+        }),
+      },
+    ],
   }));
 
   // Validation shake on the card
@@ -435,8 +476,26 @@ export default function LoginScreen() {
           {/* Auth Card */}
           <Animated.View style={[cardStyle, shakeStyle]}>
             <GlassCard variant="elevated" className="p-5 my-7">
-              {/* Mode Switcher */}
-              <View className="flex-row rounded-full bg-surface2 border border-line p-1 mb-5">
+              {/* Mode Switcher — sliding pill */}
+              <View
+                className="flex-row rounded-full bg-surface2 border border-line p-1 mb-5 overflow-hidden"
+                onLayout={(e) => {
+                  pillSlip.value = (e.nativeEvent.layout.width - 8) / 2;
+                }}
+              >
+                <Animated.View
+                  style={[
+                    pillStyle,
+                    {
+                      position: "absolute",
+                      left: 4,
+                      top: 4,
+                      bottom: 4,
+                      width: "50%",
+                    },
+                  ]}
+                  className="rounded-full bg-accent"
+                />
                 {(["signin", "signup"] as const).map((mode) => {
                   const active = state.mode === mode;
                   return (
@@ -446,9 +505,7 @@ export default function LoginScreen() {
                         triggerHaptic("selection");
                         updateState({ mode, error: null });
                       }}
-                      className={`flex-1 rounded-full py-2.5 items-center ${
-                        active ? "bg-accent" : ""
-                      }`}
+                      className="flex-1 rounded-full py-2.5 items-center"
                     >
                       <Text
                         className={`text-xs font-bold ${
@@ -462,86 +519,90 @@ export default function LoginScreen() {
                 })}
               </View>
 
-              {isSignUp && (
+              <Animated.View style={fieldsSwitchStyle}>
+                {isSignUp && (
+                  <AuthField
+                    label="Full Name"
+                    iconName="person-outline"
+                    value={state.name}
+                    onChangeText={(name) => updateState({ name, error: null })}
+                    placeholder="Aarav Sharma"
+                    focused={state.focusedField === "name"}
+                    onFocus={() => focusField("name")}
+                    onBlur={blurField}
+                    glow={nameGlow}
+                  />
+                )}
+
                 <AuthField
-                  label="Full Name"
-                  iconName="person-outline"
-                  value={state.name}
-                  onChangeText={(name) => updateState({ name, error: null })}
-                  placeholder="Aarav Sharma"
-                  focused={state.focusedField === "name"}
-                  onFocus={() => focusField("name")}
+                  label="Email"
+                  iconName="mail-outline"
+                  value={state.email}
+                  onChangeText={(email) => updateState({ email, error: null })}
+                  placeholder="you@example.com"
+                  focused={state.focusedField === "email"}
+                  onFocus={() => focusField("email")}
                   onBlur={blurField}
-                  glow={nameGlow}
+                  glow={emailGlow}
+                  keyboardType="email-address"
                 />
-              )}
 
-              <AuthField
-                label="Email"
-                iconName="mail-outline"
-                value={state.email}
-                onChangeText={(email) => updateState({ email, error: null })}
-                placeholder="you@example.com"
-                focused={state.focusedField === "email"}
-                onFocus={() => focusField("email")}
-                onBlur={blurField}
-                glow={emailGlow}
-                keyboardType="email-address"
-              />
-
-              <AuthField
-                label="Password"
-                iconName="lock-closed-outline"
-                value={state.password}
-                onChangeText={(password) =>
-                  updateState({ password, error: null })
-                }
-                placeholder="••••••••"
-                focused={state.focusedField === "password"}
-                onFocus={() => focusField("password")}
-                onBlur={blurField}
-                glow={passGlow}
-                secureTextEntry={!state.showPassword}
-                right={
-                  <Animated.View style={pwIconStyle}>
-                    <Pressable
-                      onPress={() => {
-                        triggerHaptic("light");
-                        updateState({ showPassword: !state.showPassword });
-                        pwIconSpin.value = withSequence(
-                          withTiming(180, {
-                            duration: 240,
-                            easing: Easing.out(Easing.cubic),
-                          }),
-                          withTiming(0, { duration: 180 }),
-                        );
-                      }}
-                      hitSlop={8}
-                      accessibilityLabel={
-                        state.showPassword ? "Hide password" : "Show password"
-                      }
-                      className="ml-2"
-                    >
-                      <Ionicons
-                        name={
-                          state.showPassword ? "eye-off-outline" : "eye-outline"
+                <AuthField
+                  label="Password"
+                  iconName="lock-closed-outline"
+                  value={state.password}
+                  onChangeText={(password) =>
+                    updateState({ password, error: null })
+                  }
+                  placeholder="••••••••"
+                  focused={state.focusedField === "password"}
+                  onFocus={() => focusField("password")}
+                  onBlur={blurField}
+                  glow={passGlow}
+                  secureTextEntry={!state.showPassword}
+                  right={
+                    <Animated.View style={pwIconStyle}>
+                      <Pressable
+                        onPress={() => {
+                          triggerHaptic("light");
+                          updateState({ showPassword: !state.showPassword });
+                          pwIconSpin.value = withSequence(
+                            withTiming(180, {
+                              duration: 240,
+                              easing: Easing.out(Easing.cubic),
+                            }),
+                            withTiming(0, { duration: 180 }),
+                          );
+                        }}
+                        hitSlop={8}
+                        accessibilityLabel={
+                          state.showPassword ? "Hide password" : "Show password"
                         }
-                        size={18}
-                        color="rgba(255,255,255,0.55)"
-                      />
-                    </Pressable>
-                  </Animated.View>
-                }
-              />
+                        className="ml-2"
+                      >
+                        <Ionicons
+                          name={
+                            state.showPassword
+                              ? "eye-off-outline"
+                              : "eye-outline"
+                          }
+                          size={18}
+                          color="rgba(255,255,255,0.55)"
+                        />
+                      </Pressable>
+                    </Animated.View>
+                  }
+                />
 
-              {state.error ? (
-                <View className="mt-4 flex-row items-center rounded-2xl border border-red-400/30 bg-red-400/10 px-3.5 py-2.5">
-                  <Ionicons name="alert-circle" size={16} color="#F87171" />
-                  <Text className="ml-2 text-xs text-red-300 flex-1">
-                    {state.error}
-                  </Text>
-                </View>
-              ) : null}
+                {state.error ? (
+                  <View className="mt-4 flex-row items-center rounded-2xl border border-red-400/30 bg-red-400/10 px-3.5 py-2.5">
+                    <Ionicons name="alert-circle" size={16} color="#F87171" />
+                    <Text className="ml-2 text-xs text-red-300 flex-1">
+                      {state.error}
+                    </Text>
+                  </View>
+                ) : null}
+              </Animated.View>
             </GlassCard>
           </Animated.View>
 
