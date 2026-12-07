@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import type { Language } from "../data/languages";
+import { triggerHaptic } from "../utils/haptics";
 import { GlassCard } from "./ui/GlassCard";
 
 type LanguageBarProps = {
@@ -20,16 +20,17 @@ export function LanguageBar({
   onSwap,
 }: LanguageBarProps) {
   const handleSwap = () => {
-    if (Platform.OS !== "web") {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    }
+    triggerHaptic("medium");
     onSwap();
   };
 
   return (
     <GlassCard className="flex-row items-center p-2">
       <Pressable
-        onPress={onPressSource}
+        onPress={() => {
+          triggerHaptic("selection");
+          onPressSource();
+        }}
         className="flex-1 items-center rounded-2xl px-3 py-2.5"
       >
         <Text className="text-[11px] font-medium text-muted">From</Text>
@@ -59,7 +60,10 @@ export function LanguageBar({
       </Pressable>
 
       <Pressable
-        onPress={onPressTarget}
+        onPress={() => {
+          triggerHaptic("selection");
+          onPressTarget();
+        }}
         className="flex-1 items-center rounded-2xl px-3 py-2.5"
       >
         <Text className="text-[11px] font-medium text-muted">To</Text>

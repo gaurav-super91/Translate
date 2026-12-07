@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import type { Language } from "../data/languages";
+import { triggerHaptic } from "../utils/haptics";
 import { GlassCard } from "./ui/GlassCard";
 
 type VoiceOutputCardProps = {
@@ -44,7 +45,10 @@ export function VoiceOutputCard({
           {!isLoading && !errorMessage && translatedText ? (
             <View className="flex-row items-center gap-2">
               <Pressable
-                onPress={onSpeak}
+                onPress={() => {
+                  triggerHaptic("medium");
+                  onSpeak();
+                }}
                 hitSlop={8}
                 accessibilityLabel={isSpeaking ? "Stop voice" : "Listen"}
                 className={`h-9 w-9 items-center justify-center rounded-full border ${
@@ -93,7 +97,10 @@ export function VoiceOutputCard({
             <Text className="text-sm text-red-400">{errorMessage}</Text>
             {onRetry ? (
               <Pressable
-                onPress={onRetry}
+                onPress={() => {
+                  triggerHaptic("medium");
+                  onRetry();
+                }}
                 className="mt-3 self-start rounded-full bg-surface2 border border-line px-3.5 py-1.5"
               >
                 <Text className="text-xs font-semibold text-accent">Retry</Text>

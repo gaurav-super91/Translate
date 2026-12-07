@@ -14,6 +14,7 @@ import { AmbientScreen } from "../components/ui/AmbientScreen";
 import { Button } from "../components/ui/Button";
 import { GlassCard } from "../components/ui/GlassCard";
 import { useAppPreferences } from "../context/AppPreferencesContext";
+import { triggerHaptic } from "../utils/haptics";
 
 type LoginState = {
   mode: "signin" | "signup";
@@ -113,7 +114,10 @@ export default function LoginScreen() {
             {/* Mode Switcher Pill */}
             <View className="flex-row rounded-full bg-surface2 border border-line p-1 mb-5">
               <Pressable
-                onPress={() => updateState({ mode: "signin", error: null })}
+                onPress={() => {
+                  triggerHaptic("selection");
+                  updateState({ mode: "signin", error: null });
+                }}
                 className={`flex-1 rounded-full py-2.5 items-center ${
                   !isSignUp ? "bg-accent" : ""
                 }`}
@@ -127,7 +131,10 @@ export default function LoginScreen() {
                 </Text>
               </Pressable>
               <Pressable
-                onPress={() => updateState({ mode: "signup", error: null })}
+                onPress={() => {
+                  triggerHaptic("selection");
+                  updateState({ mode: "signup", error: null });
+                }}
                 className={`flex-1 rounded-full py-2.5 items-center ${
                   isSignUp ? "bg-accent" : ""
                 }`}
@@ -208,9 +215,10 @@ export default function LoginScreen() {
                   className="ml-3 flex-1 text-[15px] text-white"
                 />
                 <Pressable
-                  onPress={() =>
-                    updateState({ showPassword: !state.showPassword })
-                  }
+                  onPress={() => {
+                    triggerHaptic("light");
+                    updateState({ showPassword: !state.showPassword });
+                  }}
                   accessibilityLabel={
                     state.showPassword ? "Hide password" : "Show password"
                   }

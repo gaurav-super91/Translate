@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
 import type { AuthUser } from "../context/AppPreferencesContext";
+import { triggerHaptic } from "../utils/haptics";
 
 type TranslatorHeaderProps = {
   user: AuthUser | null;
@@ -28,7 +29,10 @@ export function TranslatorHeader({ user, onLogout }: TranslatorHeaderProps) {
       </View>
 
       <Pressable
-        onPress={onLogout}
+        onPress={() => {
+          triggerHaptic("medium");
+          onLogout();
+        }}
         accessibilityLabel="Sign out"
         className="flex-row items-center rounded-full bg-glass border border-line pl-1.5 pr-3 py-1.5"
       >

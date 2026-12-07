@@ -1,11 +1,11 @@
-import * as Haptics from "expo-haptics";
 import type { ReactNode } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import { triggerHaptic } from "../../utils/haptics";
 
 type ButtonVariant = "primary" | "secondary" | "glass" | "icon";
 
@@ -73,8 +73,8 @@ export function Button({
 
   const handlePress = () => {
     if (disabled) return;
-    if (haptic && Platform.OS !== "web") {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    if (haptic) {
+      triggerHaptic("medium");
     }
     onPress?.();
   };

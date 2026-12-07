@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, Text, TextInput, View } from "react-native";
 import type { Language } from "../data/languages";
+import { triggerHaptic } from "../utils/haptics";
 import { GlassCard } from "./ui/GlassCard";
 
 type SourceInputCardProps = {
@@ -23,7 +24,13 @@ export function SourceInputCard({
           {source.flag} {source.name}
         </Text>
         {value.length > 0 ? (
-          <Pressable onPress={onClear} accessibilityLabel="Clear input text">
+          <Pressable
+            onPress={() => {
+              triggerHaptic("light");
+              onClear();
+            }}
+            accessibilityLabel="Clear input text"
+          >
             <Ionicons name="close-circle" size={18} color="#D7EB26" />
           </Pressable>
         ) : null}

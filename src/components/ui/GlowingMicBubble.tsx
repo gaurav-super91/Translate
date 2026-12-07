@@ -1,7 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
 import { useEffect } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -13,6 +12,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Defs, RadialGradient, Circle, Stop } from "react-native-svg";
 import { THEME } from "../../constants/theme";
+import { triggerHaptic } from "../../utils/haptics";
 
 type GlowingMicBubbleProps = {
   isListening: boolean;
@@ -133,13 +133,7 @@ export function GlowingMicBubble({
   }));
 
   const handlePress = () => {
-    if (Platform.OS !== "web") {
-      Haptics.impactAsync(
-        isListening
-          ? Haptics.ImpactFeedbackStyle.Light
-          : Haptics.ImpactFeedbackStyle.Medium
-      ).catch(() => {});
-    }
+    triggerHaptic(isListening ? "medium" : "heavy");
     onPress();
   };
 
