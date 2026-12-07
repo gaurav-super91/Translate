@@ -1,6 +1,6 @@
-# Welcome to your Expo app 👋
+# Translater
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A cross-platform translation app built with **Expo** (React Native) and **NativeWind** (Tailwind CSS for React Native). Runs on iOS, Android, and web.
 
 ## Get started
 
@@ -16,41 +16,35 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+In the output you'll find options to open the app in:
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- [Expo Go](https://expo.dev/go) on a physical device (scan the QR code)
+- An [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
+- An [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
+- A web browser (press `w`)
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Project structure
 
-## Get a fresh project
+- `src/app/` — routes (file-based routing via expo-router); every file here is a screen
+- `src/components/` — reusable UI components
+- `src/global.css` — Tailwind entry point (imported in `src/app/_layout.tsx`)
 
-When you're ready, run:
+## Styling
 
-```bash
-npm run reset-project
+This project uses **NativeWind v4** (Tailwind CSS v3). Utility classes work directly on React Native components:
+
+```tsx
+<View className="flex-1 items-center justify-center bg-white">
+  <Text className="text-xl font-bold text-blue-500">Hello</Text>
+</View>
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Config lives in `tailwind.config.js` (content paths + theme) and `metro.config.js` (NativeWind input). Extend the design system in `tailwind.config.js` → `theme.extend`.
 
-### Other setup steps
+## Scripts
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- `npx expo start` — dev server
+- `npm run android` / `npm run ios` / `npm run web`
+- `npm run lint` — ESLint
+- `npx tsc --noEmit` — TypeScript check
+- `npx expo-doctor` — diagnose dependency/config issues
