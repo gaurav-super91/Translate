@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
+import { SplashScreen } from "../components/ui/SplashScreen";
 import { AppPreferencesProvider } from "../context/AppPreferencesContext";
 
 import "../global.css";
@@ -16,8 +17,9 @@ export default function RootLayout() {
             staleTime: 1000 * 60 * 10,
           },
         },
-      })
+      }),
   );
+  const [splashDone, setSplashDone] = useState(false);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -33,6 +35,9 @@ export default function RootLayout() {
           <Stack.Screen name="index" />
           <Stack.Screen name="login" />
         </Stack>
+        {!splashDone ? (
+          <SplashScreen onFinish={() => setSplashDone(true)} />
+        ) : null}
       </AppPreferencesProvider>
     </QueryClientProvider>
   );
