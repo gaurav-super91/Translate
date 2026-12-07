@@ -1,9 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useQuery } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { Redirect, router } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -21,14 +23,15 @@ import { AmbientScreen } from "../components/ui/AmbientScreen";
 import { Button } from "../components/ui/Button";
 import { GlassCard } from "../components/ui/GlassCard";
 import { VoiceWaveCard } from "../components/ui/VoiceWaveCard";
+import { QUERY } from "../constants/query";
 import { useAppPreferences } from "../context/AppPreferencesContext";
 import { getLanguage } from "../data/languages";
 import { getVoicePersona } from "../data/personas";
+import { fetchTranslation } from "../services/request";
 import {
   QUICK_PHRASES,
   speakTranslation,
   stopSpeaking,
-  translateLocal,
 } from "../services/translate";
 
 type TranslatorState = {
@@ -49,8 +52,8 @@ export default function HomeScreen() {
   const [state, setState] = useState<TranslatorState>({
     sourceCode: "en",
     targetCode: "hi",
-    inputText: "Consistency is the key to natural fluency.",
-    submittedText: "Consistency is the key to natural fluency.",
+    inputText: "",
+    submittedText: "",
     pickerTarget: null,
     personaModalOpen: false,
     isSpeaking: false,
@@ -67,15 +70,36 @@ export default function HomeScreen() {
   const target = getLanguage(state.targetCode);
   const persona = getVoicePersona(selectedPersonaId);
   const canTranslate = state.inputText.trim().length > 0;
+  const hasSubmitted = state.submittedText.trim().length > 0;
 
-  const translation = useMemo(
-    () => translateLocal(state.submittedText, source, target),
-    [state.submittedText, source, target]
-  );
+  const {
+    data: translationData,
+    isFetching: isTranslating,
+    error: translationError,
+    refetch: refetchTranslation,
+  } = useQuery({
+    queryKey: [
+      QUERY.TRANSLATION,
+      state.submittedText,
+      source.code,
+      target.code,
+    ],
+    queryFn: () =>
+      fetchTranslation({
+        text: state.submittedText,
+        sourceCode: source.code,
+        targetCode: target.code,
+      }),
+    enabled: hasCompletedOnboarding && hasSubmitted,
+  });
 
   if (!hasCompletedOnboarding) {
     return <Redirect href="/onboarding" />;
   }
+
+  const translatedText = translationData?.translatedText ?? "";
+  const errorMessage =
+    translationError instanceof Error ? translationError.message : null;
 
   const updateState = (updates: Partial<TranslatorState>) => {
     setState((prev) => ({ ...prev, ...updates }));
@@ -93,10 +117,17 @@ export default function HomeScreen() {
   };
 
   const handleTranslate = () => {
-    if (!canTranslate) return;
+    const trimmed = state.inputText.trim();
+    if (!trimmed) return;
+    Keyboard.dismiss();
     stopSpeaking();
+    if (trimmed === state.submittedText) {
+      updateState({ isSpeaking: false, copied: false });
+      refetchTranslation();
+      return;
+    }
     updateState({
-      submittedText: state.inputText.trim(),
+      submittedText: trimmed,
       isSpeaking: false,
       copied: false,
     });
@@ -116,7 +147,7 @@ export default function HomeScreen() {
   };
 
   const handleSpeakOutput = () => {
-    if (!translation.translatedText) return;
+    if (!translatedText) return;
 
     if (state.isSpeaking) {
       stopSpeaking();
@@ -124,7 +155,7 @@ export default function HomeScreen() {
       return;
     }
 
-    speakTranslation(translation.translatedText, target, persona, {
+    speakTranslation(translatedText, target, persona, {
       onStart: () => updateState({ isSpeaking: true }),
       onDone: () => updateState({ isSpeaking: false }),
       onError: () => updateState({ isSpeaking: false }),
@@ -132,8 +163,8 @@ export default function HomeScreen() {
   };
 
   const handleCopyOutput = async () => {
-    if (!translation.translatedText) return;
-    await Clipboard.setStringAsync(translation.translatedText);
+    if (!translatedText) return;
+    await Clipboard.setStringAsync(translatedText);
     if (Platform.OS !== "web") {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
         () => {}
@@ -243,16 +274,16 @@ export default function HomeScreen() {
                 {state.inputText.length} / 2000
               </Text>
               <Text className="text-[11px] text-muted">
-                Tap Translate or swap anytime
+                Powered by MyMemory API
               </Text>
             </View>
           </GlassCard>
 
           <Button
             variant="primary"
-            label="Translate"
+            label={isTranslating ? "Translating…" : "Translate"}
             onPress={handleTranslate}
-            disabled={!canTranslate}
+            disabled={!canTranslate || isTranslating}
             className="mt-4"
             leftIcon={
               <Ionicons
@@ -274,16 +305,20 @@ export default function HomeScreen() {
           ) : null}
 
           {/* Translation Output + Generate Voice Pill */}
-          {translation.translatedText ? (
+          {hasSubmitted ? (
             <VoiceOutputCard
               target={target}
               persona={persona}
-              translatedText={translation.translatedText}
-              romanization={translation.romanization}
+              translatedText={translatedText}
+              isLoading={isTranslating}
+              errorMessage={errorMessage}
               isSpeaking={state.isSpeaking}
               copied={state.copied}
               onSpeak={handleSpeakOutput}
               onCopy={handleCopyOutput}
+              onRetry={() => {
+                refetchTranslation();
+              }}
             />
           ) : null}
         </ScrollView>
