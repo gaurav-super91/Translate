@@ -1,24 +1,27 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useEffect } from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated, {
   Easing,
+  useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withRepeat,
   withSequence,
   withTiming,
+  type SharedValue,
 } from "react-native-reanimated";
 import Svg, {
   Circle,
   Defs,
   LinearGradient,
+  Path,
   RadialGradient,
   Stop,
 } from "react-native-svg";
 import { THEME } from "../../constants/theme";
 import { triggerHaptic } from "../../utils/haptics";
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 type GlowingMicBubbleProps = {
   isListening: boolean;
@@ -31,9 +34,131 @@ type GlowingMicBubbleProps = {
   className?: string;
 };
 
+type RingSpec = {
+  baseRadius: number;
+  amp1: number;
+  amp2: number;
+  lobes1: number;
+  lobes2: number;
+  phaseOffset: number;
+  speedMul: number;
+  tiltX: number;
+  tiltY: number;
+  stroke: string;
+  opacity: number;
+  strokeWidth: number;
+  dash: string;
+};
+
+const ORB_SIZE = 184;
+const CENTER = ORB_SIZE / 2;
+
+const MESH_RINGS: RingSpec[] = [
+  // Outer ethereal Volt-Lime edge
+  { baseRadius: 68, amp1: 6.2, amp2: 3.4, lobes1: 5, lobes2: 3, phaseOffset: 0.0, speedMul: 1, tiltX: 1.0, tiltY: 0.94, stroke: "url(#meshLimeTeal)", opacity: 0.85, strokeWidth: 1.25, dash: "1.2 3.2" },
+  { baseRadius: 65, amp1: 5.8, amp2: 3.1, lobes1: 6, lobes2: 4, phaseOffset: 0.55, speedMul: -1, tiltX: 0.96, tiltY: 1.0, stroke: "url(#meshLimeTeal)", opacity: 0.78, strokeWidth: 1.15, dash: "1.1 3.0" },
+  { baseRadius: 62, amp1: 5.5, amp2: 2.9, lobes1: 5, lobes2: 3, phaseOffset: 1.1, speedMul: 1, tiltX: 1.0, tiltY: 0.92, stroke: "url(#meshEmeraldVolt)", opacity: 0.75, strokeWidth: 1.2, dash: "1.2 2.9" },
+  { baseRadius: 59, amp1: 5.2, amp2: 2.8, lobes1: 7, lobes2: 4, phaseOffset: 1.65, speedMul: -1, tiltX: 0.93, tiltY: 0.99, stroke: "url(#meshEmeraldVolt)", opacity: 0.72, strokeWidth: 1.1, dash: "1.1 2.8" },
+  // Dense mid woven particle shell
+  { baseRadius: 56, amp1: 5.0, amp2: 2.5, lobes1: 6, lobes2: 3, phaseOffset: 2.2, speedMul: 1, tiltX: 0.98, tiltY: 0.91, stroke: "url(#meshLimeTeal)", opacity: 0.78, strokeWidth: 1.2, dash: "1.1 2.6" },
+  { baseRadius: 53, amp1: 4.6, amp2: 2.4, lobes1: 5, lobes2: 4, phaseOffset: 2.8, speedMul: -1, tiltX: 0.92, tiltY: 0.98, stroke: "url(#meshEmeraldVolt)", opacity: 0.72, strokeWidth: 1.15, dash: "1.0 2.6" },
+  { baseRadius: 50, amp1: 4.4, amp2: 2.2, lobes1: 7, lobes2: 3, phaseOffset: 3.35, speedMul: 1, tiltX: 0.99, tiltY: 0.93, stroke: "url(#meshVoltBright)", opacity: 0.68, strokeWidth: 1.15, dash: "1.1 2.7" },
+  { baseRadius: 47, amp1: 4.0, amp2: 2.0, lobes1: 6, lobes2: 4, phaseOffset: 3.9, speedMul: -1, tiltX: 0.94, tiltY: 0.99, stroke: "url(#meshLimeTeal)", opacity: 0.62, strokeWidth: 1.1, dash: "1.0 2.8" },
+  // Inner soft fading horizon
+  { baseRadius: 44, amp1: 3.6, amp2: 1.8, lobes1: 5, lobes2: 3, phaseOffset: 4.5, speedMul: 1, tiltX: 0.97, tiltY: 0.92, stroke: "url(#meshVoltBright)", opacity: 0.56, strokeWidth: 1.1, dash: "1.0 3.0" },
+  { baseRadius: 41, amp1: 3.2, amp2: 1.6, lobes1: 6, lobes2: 4, phaseOffset: 5.1, speedMul: -1, tiltX: 0.93, tiltY: 0.97, stroke: "#8CE06B", opacity: 0.44, strokeWidth: 1.0, dash: "1.0 3.2" },
+  { baseRadius: 38, amp1: 2.6, amp2: 1.3, lobes1: 5, lobes2: 3, phaseOffset: 5.7, speedMul: 1, tiltX: 0.98, tiltY: 0.95, stroke: "#D7EB26", opacity: 0.32, strokeWidth: 0.95, dash: "0.9 3.4" },
+];
+
 /**
- * Richly animated glowing circular voice bubble with a rotating orbital ring,
- * floating bob, 3 staggered sonar ripples, and live equalizer bars.
+ * Generates a morphing organic closed spline on the Reanimated UI thread.
+ */
+function computeMorphingWavePath(
+  phase: number,
+  energy: number,
+  spec: RingSpec
+): string {
+  "worklet";
+  const segments = 60;
+  const p = phase * spec.speedMul + spec.phaseOffset;
+  const ampScale = 0.85 + energy * 0.45;
+  const radScale = 0.97 + energy * 0.08;
+
+  let firstX = 0;
+  let firstY = 0;
+  let prevX = 0;
+  let prevY = 0;
+  let firstMidX = 0;
+  let firstMidY = 0;
+  let d = "";
+
+  for (let i = 0; i <= segments; i++) {
+    const idx = i % segments;
+    const angle = (idx / segments) * 6.28318530718;
+    const wave =
+      Math.sin(angle * spec.lobes1 + p) * spec.amp1 * ampScale +
+      Math.cos(angle * spec.lobes2 - p * 1.35) * spec.amp2 * ampScale;
+    const r = spec.baseRadius * radScale + wave;
+    const x = CENTER + Math.cos(angle) * r * spec.tiltX;
+    const y = CENTER + Math.sin(angle) * r * spec.tiltY;
+
+    if (i === 0) {
+      firstX = x;
+      firstY = y;
+      prevX = x;
+      prevY = y;
+    } else {
+      const midX = (prevX + x) * 0.5;
+      const midY = (prevY + y) * 0.5;
+      if (i === 1) {
+        firstMidX = midX;
+        firstMidY = midY;
+        d = `M ${midX.toFixed(1)} ${midY.toFixed(1)}`;
+      } else {
+        d += ` Q ${prevX.toFixed(1)} ${prevY.toFixed(1)} ${midX.toFixed(1)} ${midY.toFixed(1)}`;
+      }
+      prevX = x;
+      prevY = y;
+    }
+  }
+
+  d += ` Q ${firstX.toFixed(1)} ${firstY.toFixed(1)} ${firstMidX.toFixed(1)} ${firstMidY.toFixed(1)} Z`;
+  return d;
+}
+
+function MorphingMeshRing({
+  spec,
+  phase,
+  energy,
+  isListening,
+}: {
+  spec: RingSpec;
+  phase: SharedValue<number>;
+  energy: SharedValue<number>;
+  isListening: boolean;
+}) {
+  const animatedProps = useAnimatedProps(() => {
+    return {
+      d: computeMorphingWavePath(phase.value, energy.value, spec),
+    };
+  });
+
+  return (
+    <AnimatedPath
+      animatedProps={animatedProps}
+      fill="none"
+      stroke={spec.stroke}
+      strokeWidth={spec.strokeWidth}
+      strokeDasharray={spec.dash}
+      strokeLinecap="round"
+      strokeOpacity={isListening ? Math.min(1, spec.opacity + 0.14) : spec.opacity}
+    />
+  );
+}
+
+/**
+ * Animated floating dotted particle-mesh voice orb whose wave contours
+ * organically undulate and morph on the UI thread in Translater theme colors.
  */
 export function GlowingMicBubble({
   isListening,
@@ -45,259 +170,173 @@ export function GlowingMicBubble({
   onPress,
   className = "",
 }: GlowingMicBubbleProps) {
-  const glowPulse = useSharedValue(1);
-  const orbFloatY = useSharedValue(0);
-  const orbScale = useSharedValue(1);
-  const orbitDeg = useSharedValue(0);
+  const floatY = useSharedValue(0);
+  const auraPulse = useSharedValue(1);
+  const phase = useSharedValue(0);
+  const energy = useSharedValue(0.25);
 
-  const ring1Scale = useSharedValue(1);
-  const ring1Opacity = useSharedValue(0.45);
-  const ring2Scale = useSharedValue(1);
-  const ring2Opacity = useSharedValue(0.3);
-  const ring3Scale = useSharedValue(1);
-  const ring3Opacity = useSharedValue(0);
-
-  const eq1 = useSharedValue(0.35);
-  const eq2 = useSharedValue(0.6);
-  const eq3 = useSharedValue(0.9);
-  const eq4 = useSharedValue(0.5);
-  const eq5 = useSharedValue(0.4);
+  const bar1 = useSharedValue(0.45);
+  const bar2 = useSharedValue(0.75);
+  const bar3 = useSharedValue(1);
+  const bar4 = useSharedValue(0.85);
+  const bar5 = useSharedValue(0.6);
+  const bar6 = useSharedValue(0.4);
 
   useEffect(() => {
     const sine = Easing.inOut(Easing.sin);
 
-    // Continuous smooth orbital rotation (faster while listening)
-    orbitDeg.value = 0;
-    orbitDeg.value = withRepeat(
-      withTiming(360, {
-        duration: isListening ? 2200 : 6500,
+    // Continuous organic wave phase progression (morphs lobes fluidly)
+    phase.value = 0;
+    phase.value = withRepeat(
+      withTiming(Math.PI * 2, {
+        duration: isListening ? 3200 : 7600,
         easing: Easing.linear,
       }),
       -1,
       false
     );
 
+    // Weightless vertical float
+    floatY.value = withRepeat(
+      withSequence(
+        withTiming(isListening ? -3 : -6, {
+          duration: isListening ? 950 : 2100,
+          easing: sine,
+        }),
+        withTiming(isListening ? 3 : 5, {
+          duration: isListening ? 950 : 2100,
+          easing: sine,
+        })
+      ),
+      -1,
+      true
+    );
+
     if (isListening) {
-      orbFloatY.value = withTiming(0, { duration: 200 });
-      orbScale.value = withRepeat(
+      energy.value = withRepeat(
         withSequence(
-          withTiming(1.09, { duration: 480, easing: sine }),
-          withTiming(0.96, { duration: 480, easing: sine })
+          withTiming(1.0, { duration: 480, easing: sine }),
+          withTiming(0.55, { duration: 480, easing: sine })
         ),
         -1,
         true
       );
-      glowPulse.value = withRepeat(
+      auraPulse.value = withRepeat(
         withSequence(
-          withTiming(1.2, { duration: 550, easing: sine }),
-          withTiming(0.98, { duration: 550, easing: sine })
+          withTiming(1.14, { duration: 520, easing: sine }),
+          withTiming(0.96, { duration: 520, easing: sine })
         ),
         -1,
         true
       );
 
-      // 3 staggered Volt sonar rings
-      ring1Scale.value = 1;
-      ring1Opacity.value = 0.72;
-      ring1Scale.value = withRepeat(
-        withTiming(1.92, { duration: 1400, easing: Easing.out(Easing.cubic) }),
-        -1,
-        false
-      );
-      ring1Opacity.value = withRepeat(
-        withTiming(0, { duration: 1400, easing: Easing.out(Easing.cubic) }),
-        -1,
-        false
-      );
-
-      ring2Scale.value = 1;
-      ring2Opacity.value = 0.6;
-      ring2Scale.value = withDelay(
-        460,
-        withRepeat(
-          withTiming(1.92, { duration: 1400, easing: Easing.out(Easing.cubic) }),
-          -1,
-          false
-        )
-      );
-      ring2Opacity.value = withDelay(
-        460,
-        withRepeat(
-          withTiming(0, { duration: 1400, easing: Easing.out(Easing.cubic) }),
-          -1,
-          false
-        )
-      );
-
-      ring3Scale.value = 1;
-      ring3Opacity.value = 0.5;
-      ring3Scale.value = withDelay(
-        920,
-        withRepeat(
-          withTiming(1.92, { duration: 1400, easing: Easing.out(Easing.cubic) }),
-          -1,
-          false
-        )
-      );
-      ring3Opacity.value = withDelay(
-        920,
-        withRepeat(
-          withTiming(0, { duration: 1400, easing: Easing.out(Easing.cubic) }),
-          -1,
-          false
-        )
-      );
-
-      // Equalizer bars
-      eq1.value = withRepeat(
-        withSequence(withTiming(1, { duration: 260 }), withTiming(0.3, { duration: 260 })),
+      bar1.value = withRepeat(
+        withSequence(withTiming(1, { duration: 240 }), withTiming(0.3, { duration: 240 })),
         -1,
         true
       );
-      eq2.value = withRepeat(
-        withSequence(withTiming(0.35, { duration: 220 }), withTiming(1, { duration: 240 })),
+      bar2.value = withRepeat(
+        withSequence(withTiming(0.35, { duration: 210 }), withTiming(1, { duration: 230 })),
         -1,
         true
       );
-      eq3.value = withRepeat(
-        withSequence(withTiming(1, { duration: 200 }), withTiming(0.4, { duration: 220 })),
+      bar3.value = withRepeat(
+        withSequence(withTiming(1, { duration: 190 }), withTiming(0.45, { duration: 210 })),
         -1,
         true
       );
-      eq4.value = withRepeat(
-        withSequence(withTiming(0.3, { duration: 250 }), withTiming(0.95, { duration: 250 })),
+      bar4.value = withRepeat(
+        withSequence(withTiming(0.4, { duration: 220 }), withTiming(1, { duration: 220 })),
         -1,
         true
       );
-      eq5.value = withRepeat(
-        withSequence(withTiming(0.85, { duration: 280 }), withTiming(0.25, { duration: 280 })),
+      bar5.value = withRepeat(
+        withSequence(withTiming(0.95, { duration: 250 }), withTiming(0.3, { duration: 250 })),
+        -1,
+        true
+      );
+      bar6.value = withRepeat(
+        withSequence(withTiming(0.35, { duration: 270 }), withTiming(0.9, { duration: 260 })),
         -1,
         true
       );
     } else {
-      // Weightless floating bob + dual alternating breathing rings
-      orbFloatY.value = withRepeat(
+      energy.value = withRepeat(
         withSequence(
-          withTiming(-5, { duration: 1600, easing: sine }),
-          withTiming(4, { duration: 1600, easing: sine })
+          withTiming(0.35, { duration: 2000, easing: sine }),
+          withTiming(0.12, { duration: 2000, easing: sine })
         ),
         -1,
         true
       );
-      orbScale.value = withRepeat(
+      auraPulse.value = withRepeat(
         withSequence(
-          withTiming(1.04, { duration: 1500, easing: sine }),
-          withTiming(0.98, { duration: 1500, easing: sine })
-        ),
-        -1,
-        true
-      );
-      glowPulse.value = withRepeat(
-        withSequence(
-          withTiming(1.12, { duration: 1700, easing: sine }),
-          withTiming(0.98, { duration: 1700, easing: sine })
+          withTiming(1.06, { duration: 2100, easing: sine }),
+          withTiming(0.96, { duration: 2100, easing: sine })
         ),
         -1,
         true
       );
 
-      ring1Scale.value = withRepeat(
-        withSequence(
-          withTiming(1.32, { duration: 1800, easing: sine }),
-          withTiming(1, { duration: 1800, easing: sine })
-        ),
+      bar1.value = withRepeat(
+        withSequence(withTiming(0.6, { duration: 1200, easing: sine }), withTiming(0.35, { duration: 1200, easing: sine })),
         -1,
         true
       );
-      ring1Opacity.value = withRepeat(
-        withSequence(
-          withTiming(0.38, { duration: 1800, easing: sine }),
-          withTiming(0.12, { duration: 1800, easing: sine })
-        ),
+      bar2.value = withRepeat(
+        withSequence(withTiming(0.85, { duration: 1100, easing: sine }), withTiming(0.55, { duration: 1100, easing: sine })),
         -1,
         true
       );
-
-      ring2Scale.value = withDelay(
-        900,
-        withRepeat(
-          withSequence(
-            withTiming(1.48, { duration: 1800, easing: sine }),
-            withTiming(1.05, { duration: 1800, easing: sine })
-          ),
-          -1,
-          true
-        )
+      bar3.value = withRepeat(
+        withSequence(withTiming(1, { duration: 1000, easing: sine }), withTiming(0.72, { duration: 1000, easing: sine })),
+        -1,
+        true
       );
-      ring2Opacity.value = withDelay(
-        900,
-        withRepeat(
-          withSequence(
-            withTiming(0.24, { duration: 1800, easing: sine }),
-            withTiming(0.05, { duration: 1800, easing: sine })
-          ),
-          -1,
-          true
-        )
+      bar4.value = withRepeat(
+        withSequence(withTiming(0.92, { duration: 1050, easing: sine }), withTiming(0.65, { duration: 1050, easing: sine })),
+        -1,
+        true
       );
-
-      ring3Scale.value = withTiming(1, { duration: 250 });
-      ring3Opacity.value = withTiming(0, { duration: 250 });
+      bar5.value = withRepeat(
+        withSequence(withTiming(0.75, { duration: 1150, easing: sine }), withTiming(0.45, { duration: 1150, easing: sine })),
+        -1,
+        true
+      );
+      bar6.value = withRepeat(
+        withSequence(withTiming(0.55, { duration: 1250, easing: sine }), withTiming(0.3, { duration: 1250, easing: sine })),
+        -1,
+        true
+      );
     }
   }, [
-    eq1,
-    eq2,
-    eq3,
-    eq4,
-    eq5,
-    glowPulse,
+    auraPulse,
+    bar1,
+    bar2,
+    bar3,
+    bar4,
+    bar5,
+    bar6,
+    energy,
+    floatY,
     isListening,
-    orbFloatY,
-    orbScale,
-    orbitDeg,
-    ring1Opacity,
-    ring1Scale,
-    ring2Opacity,
-    ring2Scale,
-    ring3Opacity,
-    ring3Scale,
+    phase,
   ]);
 
-  const glowStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: orbFloatY.value }, { scale: glowPulse.value }],
+  const floatingContainerStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: floatY.value }],
   }));
 
-  const orbMotionStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: orbFloatY.value }, { scale: orbScale.value }],
+  const auraStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: auraPulse.value }],
   }));
 
-  const orbitStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: orbFloatY.value },
-      { rotate: `${orbitDeg.value}deg` },
-    ],
-  }));
-
-  const ring1Style = useAnimatedStyle(() => ({
-    transform: [{ translateY: orbFloatY.value }, { scale: ring1Scale.value }],
-    opacity: ring1Opacity.value,
-  }));
-
-  const ring2Style = useAnimatedStyle(() => ({
-    transform: [{ translateY: orbFloatY.value }, { scale: ring2Scale.value }],
-    opacity: ring2Opacity.value,
-  }));
-
-  const ring3Style = useAnimatedStyle(() => ({
-    transform: [{ translateY: orbFloatY.value }, { scale: ring3Scale.value }],
-    opacity: ring3Opacity.value,
-  }));
-
-  const eq1Style = useAnimatedStyle(() => ({ transform: [{ scaleY: eq1.value }] }));
-  const eq2Style = useAnimatedStyle(() => ({ transform: [{ scaleY: eq2.value }] }));
-  const eq3Style = useAnimatedStyle(() => ({ transform: [{ scaleY: eq3.value }] }));
-  const eq4Style = useAnimatedStyle(() => ({ transform: [{ scaleY: eq4.value }] }));
-  const eq5Style = useAnimatedStyle(() => ({ transform: [{ scaleY: eq5.value }] }));
+  const bar1Style = useAnimatedStyle(() => ({ transform: [{ scaleY: bar1.value }] }));
+  const bar2Style = useAnimatedStyle(() => ({ transform: [{ scaleY: bar2.value }] }));
+  const bar3Style = useAnimatedStyle(() => ({ transform: [{ scaleY: bar3.value }] }));
+  const bar4Style = useAnimatedStyle(() => ({ transform: [{ scaleY: bar4.value }] }));
+  const bar5Style = useAnimatedStyle(() => ({ transform: [{ scaleY: bar5.value }] }));
+  const bar6Style = useAnimatedStyle(() => ({ transform: [{ scaleY: bar6.value }] }));
 
   const handlePress = () => {
     triggerHaptic(isListening ? "medium" : "heavy");
@@ -305,127 +344,117 @@ export function GlowingMicBubble({
   };
 
   const formattedDuration = `0:${String(recordingSeconds).padStart(2, "0")}`;
+  const barColorClass = isListening ? "bg-accent" : "bg-white";
 
   return (
     <View className={`items-center justify-center py-2 ${className}`}>
-      <View className="h-40 w-40 items-center justify-center">
-        {/* Non-interactive animated glow, orbital ring & sonar ripples */}
-        <View
-          pointerEvents="none"
-          className="absolute inset-0 items-center justify-center"
+      <Animated.View style={floatingContainerStyle}>
+        <Pressable
+          onPress={handlePress}
+          hitSlop={10}
+          disabled={isTranscribing}
+          accessibilityRole="button"
+          accessibilityLabel={
+            isListening
+              ? "Stop listening and translate"
+              : `Tap to speak in ${languageName}`
+          }
+          style={{ width: ORB_SIZE, height: ORB_SIZE }}
+          className="items-center justify-center"
         >
+          {/* Ambient radial glow backdrop */}
           <Animated.View
-            style={[glowStyle, { position: "absolute", width: 164, height: 164 }]}
+            pointerEvents="none"
+            style={[auraStyle, { position: "absolute", width: ORB_SIZE, height: ORB_SIZE }]}
           >
-            <Svg width="164" height="164" viewBox="0 0 164 164">
+            <Svg width={ORB_SIZE} height={ORB_SIZE} viewBox={`0 0 ${ORB_SIZE} ${ORB_SIZE}`}>
               <Defs>
-                <RadialGradient id="micAura" cx="50%" cy="50%" r="50%">
+                <RadialGradient id="orbGlow" cx="50%" cy="50%" r="50%">
+                  <Stop offset="0%" stopColor={THEME.colors.ink} stopOpacity="0.92" />
                   <Stop
-                    offset="0%"
-                    stopColor={THEME.colors.accent}
-                    stopOpacity={isListening ? "0.75" : "0.42"}
+                    offset="46%"
+                    stopColor="#2D6A4F"
+                    stopOpacity={isListening ? "0.42" : "0.26"}
                   />
                   <Stop
-                    offset="55%"
-                    stopColor="#6D9B1E"
+                    offset="72%"
+                    stopColor={THEME.colors.accent}
                     stopOpacity={isListening ? "0.28" : "0.14"}
                   />
-                  <Stop
-                    offset="100%"
-                    stopColor={THEME.colors.ink}
-                    stopOpacity="0"
-                  />
+                  <Stop offset="100%" stopColor={THEME.colors.ink} stopOpacity="0" />
                 </RadialGradient>
               </Defs>
-              <Circle cx="82" cy="82" r="82" fill="url(#micAura)" />
+              <Circle cx={CENTER} cy={CENTER} r={CENTER} fill="url(#orbGlow)" />
             </Svg>
           </Animated.View>
 
-          <Animated.View
-            style={ring1Style}
-            className="absolute h-24 w-24 rounded-full border-2 border-accent"
-          />
-          <Animated.View
-            style={ring2Style}
-            className="absolute h-24 w-24 rounded-full border border-accent"
-          />
-          <Animated.View
-            style={ring3Style}
-            className="absolute h-24 w-24 rounded-full border border-accent/80"
-          />
-
-          {/* Rotating Volt orbital shimmer ring */}
-          <Animated.View
-            style={[orbitStyle, { position: "absolute", width: 112, height: 112 }]}
+          {/* Morphing Dotted Particle Mesh */}
+          <View
+            pointerEvents="none"
+            style={{ position: "absolute", width: ORB_SIZE, height: ORB_SIZE }}
           >
-            <Svg width="112" height="112" viewBox="0 0 112 112">
+            <Svg width={ORB_SIZE} height={ORB_SIZE} viewBox={`0 0 ${ORB_SIZE} ${ORB_SIZE}`}>
               <Defs>
-                <LinearGradient id="orbitStroke" x1="0" y1="0" x2="1" y2="1">
-                  <Stop offset="0%" stopColor={THEME.colors.accent} stopOpacity="1" />
-                  <Stop offset="45%" stopColor={THEME.colors.accent} stopOpacity="0.15" />
-                  <Stop offset="100%" stopColor={THEME.colors.accent} stopOpacity="0" />
+                <LinearGradient id="meshLimeTeal" x1="0" y1="0" x2="1" y2="1">
+                  <Stop offset="0%" stopColor="#D7EB26" stopOpacity="1" />
+                  <Stop offset="55%" stopColor="#3B9E6E" stopOpacity="0.9" />
+                  <Stop offset="100%" stopColor="#1C6B5E" stopOpacity="0.85" />
+                </LinearGradient>
+                <LinearGradient id="meshEmeraldVolt" x1="1" y1="0" x2="0" y2="1">
+                  <Stop offset="0%" stopColor="#A8E635" stopOpacity="0.95" />
+                  <Stop offset="50%" stopColor="#2D6A4F" stopOpacity="0.9" />
+                  <Stop offset="100%" stopColor="#D7EB26" stopOpacity="0.85" />
+                </LinearGradient>
+                <LinearGradient id="meshVoltBright" x1="0" y1="1" x2="1" y2="0">
+                  <Stop offset="0%" stopColor="#1C6B5E" stopOpacity="0.85" />
+                  <Stop offset="50%" stopColor="#D7EB26" stopOpacity="1" />
+                  <Stop offset="100%" stopColor="#7AE582" stopOpacity="0.9" />
                 </LinearGradient>
               </Defs>
-              <Circle
-                cx="56"
-                cy="56"
-                r="52"
-                fill="none"
-                stroke="url(#orbitStroke)"
-                strokeWidth="2.5"
-                strokeDasharray="110 220"
-                strokeLinecap="round"
-              />
+              {MESH_RINGS.map((spec, idx) => (
+                <MorphingMeshRing
+                  key={idx}
+                  spec={spec}
+                  phase={phase}
+                  energy={energy}
+                  isListening={isListening}
+                />
+              ))}
             </Svg>
-          </Animated.View>
-        </View>
+          </View>
 
-        {/* Interactive Floating Circular Bubble */}
-        <Animated.View style={orbMotionStyle}>
-          <Pressable
-            onPress={handlePress}
-            hitSlop={12}
-            disabled={isTranscribing}
-            accessibilityRole="button"
-            accessibilityLabel={
-              isListening
-                ? "Stop listening and translate"
-                : `Tap to speak in ${languageName}`
-            }
-            className={`h-24 w-24 rounded-full items-center justify-center border ${
-              isListening
-                ? "bg-accent border-white/50"
-                : "bg-white/[0.10] border-accent/60"
-            }`}
+          {/* Centered Glowing Soundwave Bars */}
+          <View
+            pointerEvents="none"
+            className="items-center justify-center flex-row gap-[3.5px]"
           >
-            <View
-              className={`h-[74px] w-[74px] rounded-full items-center justify-center ${
-                isListening
-                  ? "bg-accent"
-                  : "bg-ink/90 border border-white/[0.12]"
-              }`}
-            >
-              <Ionicons
-                name={isListening ? "stop" : "mic"}
-                size={isListening ? 26 : 30}
-                color={isListening ? "#0D0F0E" : "#D7EB26"}
-              />
-            </View>
-          </Pressable>
-        </Animated.View>
-      </View>
-
-      {isListening ? (
-        <View className="flex-row items-center justify-center gap-1 h-5 mb-1.5">
-          {[eq1Style, eq2Style, eq3Style, eq4Style, eq5Style].map((style, idx) => (
             <Animated.View
-              key={idx}
-              style={style}
-              className="w-1 h-4 rounded-full bg-accent"
+              style={bar1Style}
+              className={`w-[3px] h-4 rounded-full ${barColorClass}`}
             />
-          ))}
-        </View>
-      ) : null}
+            <Animated.View
+              style={bar2Style}
+              className={`w-[3px] h-6 rounded-full ${barColorClass}`}
+            />
+            <Animated.View
+              style={bar3Style}
+              className={`w-[3px] h-8 rounded-full ${barColorClass}`}
+            />
+            <Animated.View
+              style={bar4Style}
+              className={`w-[3px] h-7 rounded-full ${barColorClass}`}
+            />
+            <Animated.View
+              style={bar5Style}
+              className={`w-[3px] h-5 rounded-full ${barColorClass}`}
+            />
+            <Animated.View
+              style={bar6Style}
+              className={`w-[3px] h-3.5 rounded-full ${barColorClass}`}
+            />
+          </View>
+        </Pressable>
+      </Animated.View>
 
       <Text className="text-[13px] font-semibold text-white">
         {isTranscribing
@@ -434,7 +463,7 @@ export function GlowingMicBubble({
           ? recordingSeconds > 0
             ? `Listening (${formattedDuration})… Tap to stop`
             : "Listening… Tap to translate"
-          : `Tap bubble to speak (${languageName})`}
+          : `Tap orb to speak (${languageName})`}
       </Text>
 
       {isListening && liveTranscript ? (
